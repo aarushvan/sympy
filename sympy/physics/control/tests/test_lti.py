@@ -1,5 +1,6 @@
 from __future__ import annotations
 from sympy.core.add import Add
+from sympy.core.evalf import N
 from sympy.core.function import Function
 from sympy.core.mul import Mul
 from sympy.core.numbers import (I, pi, Rational, oo, Float)
@@ -187,6 +188,16 @@ def test_TransferFunction_construction():
     raises(TypeError, lambda: TransferFunction(s**2 + 2*s - 1, s + 3, 3))
     raises(TypeError, lambda: TransferFunction(p + 1, 5 - p, 4))
     raises(TypeError, lambda: TransferFunction(3, 4, 8))
+
+
+def test_TransferFunction_evalf():
+    assert TransferFunction(s, s + 1, s).evalf() == TransferFunction(s, s + 1.0, s)
+    assert TransferFunction(s + 1, s, s).evalf() == TransferFunction(s + 1.0, s, s)
+
+    tf = TransferFunction(pi, s, s)
+    expected = TransferFunction(pi.evalf(5), s, s)
+    assert tf.evalf(5) == expected
+    assert N(tf, 5) == expected
 
 
 def test_TransferFunction_functions():
@@ -687,6 +698,12 @@ def _are_complex_equals(n1, n2):
     return (_are_floats_equals(re(n1), re(n2)) and
             _are_floats_equals(im(n1), im(n2)))
 
+def test_DiscreteTransferFunction_evalf():
+    sampling_time = Rational(1, 10)
+    tf = DiscreteTransferFunction(z, z + 1, z, sampling_time)
+    assert tf.evalf() == DiscreteTransferFunction(z, z + 1.0, z, sampling_time)
+
+
 def test_DiscreteTransferFunction_functions():
     # classmethod from_rational_expression
     expr_1 = Mul(0, Pow(s, -1, evaluate=False), evaluate=False)
@@ -1160,6 +1177,11 @@ def test_PIDController():
                                            (s + 1)*(s**2*tf + s), s)
     assert fed1.doit() == TransferFunction((s + 1)*(s**2*tf + s)*(kd*s**2 + ki*s*tf + ki + kp*s**2*tf + kp*s),
                                            (s*(kd*s**2 + ki*s*tf + ki + kp*s**2*tf + kp*s) + (s + 1)*(s**2*tf + s))*(s**2*tf + s), s)
+
+
+def test_PIDController_evalf():
+    pid = PIDController(1.5, 2, 3, 0, s)
+    assert pid.evalf() == TransferFunction(3.0*s**2 + 1.5*s + 2.0, s, s)
 
 
 def test_Series_construction():

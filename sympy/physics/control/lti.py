@@ -996,9 +996,10 @@ class TransferFunctionBase(SISOLinearTimeInvariant, ABC):
         return argnew
 
     def _eval_evalf(self, prec):
+        dps = prec_to_dps(prec)
         return create_transfer_function(
-            self.num._eval_evalf(prec),
-            self.den._eval_evalf(prec),
+            self.num.evalf(n=dps),
+            self.den.evalf(n=dps),
             self.var, self.sampling_time)
 
     def _eval_simplify(self, **kwargs):
