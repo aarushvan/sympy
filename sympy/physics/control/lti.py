@@ -4459,8 +4459,7 @@ class MIMOFeedback(MIMOLinearTimeInvariant):
         _sys1_mat = self.sys1.doit()._expr_mat
         _sys2_mat = self.sys2.doit()._expr_mat
 
-        return (eye(self.sys1.num_inputs) - \
-            self.sign*_sys1_mat*_sys2_mat).inv()
+        return (eye(self.num_outputs) - self.sign*_sys1_mat*_sys2_mat).inv()
 
     @property
     def num_inputs(self):

@@ -2807,6 +2807,25 @@ def test_MIMOFeedback_functions():
     assert -(dF_1.doit()) == (-dF_1).doit()  # First negating then calculating vs calculating then negating.
 
 
+def test_MIMOFeedback_nonsquare():
+    controller = Matrix([[1, 0], [0, 1], [1, 0]])
+    for var, sampling_time in ((s, 0), (z, 2)):
+        plant = Matrix([[1/var, 1, 0], [0, 1/var, 1]])
+        sys1 = TransferFunctionMatrix.from_Matrix(plant, var, sampling_time)
+        sys2 = TransferFunctionMatrix.from_Matrix(controller, var, sampling_time)
+
+        for sign in (-1, 1):
+            feedback = MIMOFeedback(sys1, sys2, sign)
+            sensitivity = (eye(2) - sign*plant*controller).inv()
+            assert feedback.sensitivity == sensitivity
+
+            result = feedback.doit()
+            assert result.shape == (2, 3)
+            assert result.sampling_time == sampling_time
+            actual = Matrix(2, 3, lambda i, j: result[i, j].to_expr())
+            assert (actual - sensitivity*plant).applyfunc(simplify) == Matrix.zeros(2, 3)
+
+
 def test_TransferFunctionMatrix_construction():
     tf5 = TransferFunction(a1*s**2 + a2*s - a0, s + a0, s)
     tf4 = TransferFunction(a0*p + p**a1 - s, p, p)
