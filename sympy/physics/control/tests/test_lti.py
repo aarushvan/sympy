@@ -4396,6 +4396,20 @@ def test_DiscreteStateSpace_negation():
     assert -SS_neg == SS
     assert -(-(-(-system))) == system
 
+
+def test_DiscreteStateSpace_apply_similarity_transform():
+    system = DiscreteStateSpace(Matrix([[1, 2], [3, 4]]), Matrix([1, 2]),
+                                Matrix([[3, 4]]), Matrix([2]), Rational(1, 10))
+    transformed = system.apply_similarity_transform(Matrix([[1, 1], [0, 1]]))
+
+    assert isinstance(transformed, DiscreteStateSpace)
+    assert transformed.sampling_time == system.sampling_time
+    assert transformed.A == Matrix([[-2, -4], [3, 7]])
+    assert transformed.B == Matrix([-1, 2])
+    assert transformed.C == Matrix([[3, 7]])
+    assert transformed.D == system.D
+
+
 def test_DiscreteStateSpace_functions():
     # https://in.mathworks.com/help/control/ref/statespacemodel.obsv.html
     A_mat = Matrix([[-1.5, -2], [1, 0]])
@@ -4426,8 +4440,13 @@ def test_DiscreteStateSpace_functions():
     Qo = SS4.observability_matrix().subs([(a0, 0), (a1, -6), (a2, 1), (a3, -5), (c1, 0), (c2, 1)])
     assert Qo == Matrix([[0, 1], [1, -5]])
 
-    ss_obs = StateSpace(Matrix([[1, 0, 1], [0,0,0],[0,0,-2]]), Matrix([1,1,0]),
-                        Matrix([1,1, Rational(1,3)]).T).to_observable_form()
+    system = DiscreteStateSpace(Matrix([[1, 0, 1], [0, 0, 0], [0, 0, -2]]),
+                                Matrix([1, 1, 0]), Matrix([[1, 1, Rational(1, 3)]]),
+                                sampling_time=T)
+    ss_obs = system.to_observable_form()
+    assert isinstance(ss_obs, DiscreteStateSpace)
+    assert ss_obs.sampling_time == system.sampling_time
+    assert ss_obs.rewrite(DiscreteTransferFunction) == system.rewrite(DiscreteTransferFunction)
     A_obs = ss_obs.A[:2, :2]
     A_nobs = ss_obs.A[2:, 2:]
     assert A_obs.eigenvals() == {0: 1, 1: 1}
@@ -4448,7 +4467,12 @@ def test_DiscreteStateSpace_functions():
 
     Qc = SS4.controllability_matrix().subs([(a0, 0), (a1, 1), (a2, -6), (a3, -5), (b1, 0), (b2, 1)])
     assert Qc == Matrix([[0, 1], [1, -5]])
-    ss_contr = StateSpace(Matrix([[1, 0, 1], [0,0,0],[0,0,-2]]), Matrix([1,1,0]), Matrix([1,1,0]).T).to_controllable_form()
+    system = DiscreteStateSpace(Matrix([[1, 0, 1], [0, 0, 0], [0, 0, -2]]),
+                                Matrix([1, 1, 0]), Matrix([[1, 1, 0]]), sampling_time=T)
+    ss_contr = system.to_controllable_form()
+    assert isinstance(ss_contr, DiscreteStateSpace)
+    assert ss_contr.sampling_time == system.sampling_time
+    assert ss_contr.rewrite(DiscreteTransferFunction) == system.rewrite(DiscreteTransferFunction)
     A_contr = ss_contr.A[:2, :2]
     A_ncontr = ss_contr.A[2:, 2:]
     assert A_contr.eigenvals() == {0: 1, 1: 1}

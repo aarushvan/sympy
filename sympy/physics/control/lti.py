@@ -5984,8 +5984,8 @@ class StateSpaceBase(LinearTimeInvariant, ABC):
         Returns
         =======
 
-        StateSpace
-            The transformed state space model.
+        StateSpace or DiscreteStateSpace
+            The transformed state space model with the original sampling time.
 
         Examples
         ========
@@ -6009,7 +6009,7 @@ class StateSpaceBase(LinearTimeInvariant, ABC):
         B_decomp = T_inv * self._B
         C_decomp = self._C * transform_matrix
 
-        return StateSpace(A_decomp, B_decomp, C_decomp, self._D)
+        return create_state_space(A_decomp, B_decomp, C_decomp, self._D, self.sampling_time)
 
     def to_observable_form(self):
         r"""
