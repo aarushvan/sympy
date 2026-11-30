@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sympy import Interval, numer, Rational, solveset
+from sympy import Interval, Rational, solveset
 from sympy.core.add import Add
 from sympy.core.basic import Basic
 from sympy.core.containers import Tuple
@@ -334,6 +334,10 @@ def gain_margin(system):
     Returns the gain margin of a continuous time system.
     Only applicable to Transfer Functions which can generate valid bode plots.
 
+    Phase crossover frequencies are positive frequencies at which the
+    frequency response is real and negative. If there are no phase
+    crossovers, the gain margin is infinite.
+
     Raises
     ======
 
@@ -390,17 +394,13 @@ def gain_margin(system):
 
     w_expr = expr.subs({system.var: repl})
 
-    mag = 20*log(Abs(w_expr), 10)
-    phase = w_expr
-    phase_sol = list(solveset(numer(phase.as_real_imag()[1].cancel()),_w, Interval(0, oo, left_open = True)))
-
-    if (len(phase_sol) == 0):
-        gm = oo
-    else:
-        wcg = phase_sol[0]
-        gm = -mag.subs({_w:wcg})
-
-    return gm
+    real_part, imag_part = (part.cancel() for part in w_expr.as_real_imag())
+    phase_sol = solveset(imag_part, _w, Interval.open(0, oo))
+    for wcg in sorted(phase_sol):
+        response = real_part.subs(_w, wcg).simplify()
+        if response.is_negative:
+            return -20*log(-response)/log(10)
+    return oo
 
 class LinearTimeInvariant(Basic, EvalfMixin, ABC):
     """A common class for all the Linear Time-Invariant Dynamical Systems."""

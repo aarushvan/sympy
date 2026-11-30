@@ -3186,6 +3186,38 @@ def test_TransferFunction_gain_margin():
     raises(ValueError, lambda: gain_margin(tf3))
     raises(ValueError, lambda: gain_margin(MIMOSeries(tf_m)))
 
+def test_gain_margin_positive_real_response():
+    tf = TransferFunction(s**2 + s/10 + 1, (s + 1)**2, s)
+    tf_scaled = TransferFunction(30*s**2 + 3*s + 30,
+        (s/10 + 1)*(s + 1)**2*(s + 10)/3, s)
+
+    assert gain_margin(tf) == oo
+    assert gain_margin(tf_scaled) == oo
+    assert gain_margin(TransferFunction(s**2 + 0.1*s + 1, (s + 1)**2, s)) == oo
+
+def test_gain_margin_negative_real_response():
+    tf = TransferFunction(1, s*(s + 1)*(s + 2), s)
+    tf_with_zero = TransferFunction(5*(s + 10), s*(s + 1)*(s + 2)*(s + 3), s)
+
+    assert gain_margin(tf) == 20*log(6)/log(10)
+    assert gain_margin(tf_with_zero) == -20*log((51 + sqrt(2641))/24)/log(10)
+
+def test_gain_margin_multiple_real_axis_intersections():
+    tf = TransferFunction(
+        4 + s**2 + s*(s**2 + 1)*(s**2 + 4)*(s**2 + 9)*(s**2 + 16), 1, s)
+    tf_irrational = TransferFunction(
+        -1 + s**2 - s*(s**2 + 2)*(s**2 + 4), 1, s)
+
+    assert gain_margin(tf) == -20*log(5)/log(10)
+    assert gain_margin(tf_irrational) == -20*log(3)/log(10)
+
+def test_gain_margin_dc_and_poles():
+    negative_dc = TransferFunction(-1, s + 1, s)
+    imaginary_axis_pole = TransferFunction(1 + s*(s**2 + 1)**2, s**2 + 1, s)
+
+    assert gain_margin(negative_dc) == oo
+    assert gain_margin(imaginary_axis_pole) == oo
+
 def test_create_state_space():
     A = Matrix([[0, 1], [1, 0]])
     B = Matrix([1, 0])
